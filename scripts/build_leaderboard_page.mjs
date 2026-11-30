@@ -23,9 +23,10 @@ function extract(re, what) {
 
 // Observable's build emits paths (imports, registerFile) relative to
 // assets/leaderboard/index.html; the Jekyll page lives at /leaderboard/
-// instead, so root-absolute the paths under the real build output location.
+// instead, so prefix the paths with Jekyll's site.baseurl so the page works
+// both at a domain root and under a project-site subpath.
 const script = extract(/<script type="module">([\s\S]*?)<\/script>/, "<script type=\"module\">")
-  .replace(/(["'])\.\/(_observablehq|_import|_npm|_file)/g, "$1/assets/leaderboard/$2")
+  .replace(/(["'])\.\/(_observablehq|_import|_npm|_file)/g, "$1{{ site.baseurl }}/assets/leaderboard/$2")
   .trim();
 
 const body = extract(/<main id="observablehq-main" class="observablehq">([\s\S]*?)<\/main>/, "#observablehq-main content")
