@@ -37,7 +37,7 @@ def latest_results_path(tree: dict) -> str:
 
 def read_url(url: str) -> dict:
     request = Request(url, headers={"User-Agent": "SAPS-leaderboard-build"})
-    with urlopen(request, timeout=120) as response:
+    with urlopen(request, timeout=300) as response:
         return json.load(response)
 
 
@@ -127,7 +127,7 @@ def main() -> None:
         tree = read_url(f"https://api.github.com/repos/{REPOSITORY}/git/trees/main?recursive=1")
         path = latest_results_path(tree)
         commit = tree["sha"]
-        raw = f"https://raw.githubusercontent.com/{REPOSITORY}/{commit}"
+        raw = f"https://github.com/{REPOSITORY}/raw/{commit}"
         results = read_url(f"{raw}/{path}")
         metadata_path = posixpath.normpath(posixpath.join(posixpath.dirname(path), results["metadata"]))
         metadata = read_url(f"{raw}/{metadata_path}")
