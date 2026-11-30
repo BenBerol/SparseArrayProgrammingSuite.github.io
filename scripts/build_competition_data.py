@@ -11,6 +11,7 @@ import argparse
 import csv
 import json
 import math
+import os
 import posixpath
 import re
 import sys
@@ -63,7 +64,11 @@ def latest_results_path(tree: dict) -> str:
 
 
 def read_url(url: str) -> dict:
-    request = Request(url, headers={"User-Agent": "SAPS-leaderboard-build"})
+    headers = {"User-Agent": "SAPS-leaderboard-build"}
+    token = os.environ.get("GITHUB_TOKEN")
+    if token and url.startswith("https://api.github.com/"):
+        headers["Authorization"] = f"Bearer {token}"
+    request = Request(url, headers=headers)
     with urlopen(request, timeout=300) as response:
         return json.load(response)
 

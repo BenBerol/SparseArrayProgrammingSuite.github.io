@@ -19,18 +19,18 @@ title: Performance profile
   padding: 0.55rem 0.95rem;
   font-size: 0.82rem;
   font-weight: 700;
-  color: var(--theme-foreground-muted, #625b79);
+  color: var(--theme-foreground-muted, #5f6b73);
   cursor: pointer;
   border-radius: 0.35rem 0.35rem 0 0;
   transition: color 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
 }
 .saps-tab:hover {
-  color: #4f2f82;
-  background: rgba(79, 47, 130, 0.05);
+  color: #2f7d95;
+  background: rgba(59, 156, 186, 0.08);
 }
 .saps-tab[aria-selected="true"] {
-  color: #4f2f82;
-  border-bottom-color: #4f2f82;
+  color: #2f7d95;
+  border-bottom-color: #3b9cba;
 }
 .saps-panel[hidden],
 .saps-tag-menu-row[hidden] {
@@ -45,7 +45,7 @@ title: Performance profile
 }
 .saps-tag-count {
   font-size: 0.68rem;
-  color: var(--theme-foreground-muted, #625b79);
+  color: var(--theme-foreground-muted, #5f6b73);
 }
 .saps-tag-menu {
   display: inline-block;
@@ -72,6 +72,12 @@ title: Performance profile
   font-weight: 700;
   line-height: 1.2;
   box-sizing: border-box;
+  transition: border-color 0.12s ease, color 0.12s ease;
+}
+.saps-tag-menu summary:hover,
+.saps-tag-menu[open] summary {
+  border-color: #3b9cba;
+  color: #2f7d95;
 }
 .saps-tag-menu summary::-webkit-details-marker {
   display: none;
@@ -113,7 +119,7 @@ title: Performance profile
   font-size: 0.52rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--theme-foreground-muted, #625b79);
+  color: var(--theme-foreground-muted, #5f6b73);
   font-weight: 700;
   padding: 0.04rem 0;
 }
@@ -133,6 +139,7 @@ title: Performance profile
 }
 .saps-tag-menu__panel input[type="checkbox"] {
   margin: 0 0.35rem 0 0;
+  accent-color: #3b9cba;
 }
 @media (max-width: 42rem) {
   .saps-tag-menu { min-width: 100%; }
@@ -170,11 +177,17 @@ title: Performance profile
   transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 .saps-pill:hover {
-  border-color: #8b7fb8;
+  border-color: #3b9cba;
+  color: #2f7d95;
 }
 .saps-pill[aria-pressed="true"] {
-  background: #4f2f82;
-  border-color: #4f2f82;
+  background: #3b9cba;
+  border-color: #3b9cba;
+  color: #fff;
+}
+.saps-pill[aria-pressed="true"]:hover {
+  background: #2f7d95;
+  border-color: #2f7d95;
   color: #fff;
 }
 .saps-radar-wrap {
@@ -309,7 +322,7 @@ title: Performance profile
   cursor: pointer;
   font-size: 0.76rem;
   font-weight: 700;
-  color: var(--theme-foreground-muted, #625b79);
+  color: var(--theme-foreground-muted, #5f6b73);
 }
 .saps-tags-details__body {
   padding: 0.25rem 0 0.5rem;

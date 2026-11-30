@@ -108,6 +108,7 @@ jobs:
       - name: Fetch latest competition data and build Observable leaderboard
         run: npm run build
         env:
+          GITHUB_TOKEN: ${{ github.token }}
           OBSERVABLE_TELEMETRY_DISABLE: '1'
       - name: Build with Jekyll
         # Outputs to the './_site' directory by default
