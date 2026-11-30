@@ -11,6 +11,10 @@ on:
   push:
     branches: ["main"]
 
+  # Refresh nightly so newly published competition runs appear automatically
+  schedule:
+    - cron: "0 6 * * *"
+
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
