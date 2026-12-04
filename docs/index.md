@@ -3,55 +3,31 @@ title: Performance profile
 ---
 
 <style>
-.saps-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  border-bottom: 2px solid var(--theme-foreground-faintest, #d9d9e3);
-  margin: 0.75rem 0 1rem;
-}
-.saps-tab {
-  appearance: none;
-  background: transparent;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -2px;
-  padding: 0.55rem 0.95rem;
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--theme-foreground-muted, #5f6b73);
-  cursor: pointer;
-  border-radius: 0.35rem 0.35rem 0 0;
-  transition: color 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
-}
-.saps-tab:hover {
-  color: #2f7d95;
-  background: rgba(59, 156, 186, 0.08);
-}
-.saps-tab[aria-selected="true"] {
-  color: #2f7d95;
-  border-bottom-color: #3b9cba;
-}
-.saps-panel[hidden],
-.saps-tag-menu-row[hidden] {
-  display: none;
+.saps-filter-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--theme-background, #fff);
+  padding: 0.5rem 0;
+  margin: 0.35rem 0 0.75rem;
+  border-bottom: 1px solid var(--theme-foreground-faintest, #e2e2ea);
 }
 .saps-tag-menu-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.4rem;
-  margin-bottom: 0.65rem;
+  gap: 0.45rem;
 }
 .saps-tag-count {
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   color: var(--theme-foreground-muted, #5f6b73);
+  margin-left: 0.2rem;
 }
 .saps-tag-menu {
   display: inline-block;
   min-width: 0;
-  width: 9.7rem;
-  max-width: 9.7rem;
+  width: 11rem;
+  max-width: 11rem;
   position: relative;
   vertical-align: top;
 }
@@ -91,21 +67,43 @@ title: Performance profile
 }
 .saps-tag-menu__panel {
   margin-top: 0.25rem;
-  padding: 0.35rem 0.5rem;
+  padding: 0.4rem 0.55rem;
   border: 1px solid var(--theme-foreground-faintest, #d9d9e3);
   border-radius: 0.75rem;
   background: var(--theme-background, #fff);
-  box-shadow: 0 0.5rem 1rem rgba(30, 30, 30, 0.06);
+  box-shadow: 0 0.5rem 1.2rem rgba(30, 30, 30, 0.08);
   position: absolute;
   left: 0;
-  z-index: 20;
+  z-index: 40;
   box-sizing: border-box;
-  width: 9.7rem;
-  max-width: 9.7rem;
+  width: 11.5rem;
+  max-width: 11.5rem;
   min-width: 0;
-  max-height: 15rem;
+  max-height: 17rem;
   overflow-y: auto;
   overflow-x: hidden;
+}
+.saps-tag-menu__actions {
+  display: flex;
+  gap: 0.35rem;
+  padding-bottom: 0.3rem;
+  margin-bottom: 0.25rem;
+  border-bottom: 1px solid var(--theme-foreground-faintest, #e6e6ee);
+}
+.saps-tag-menu__action {
+  appearance: none;
+  border: 1px solid var(--theme-foreground-faintest, #d9d9e3);
+  background: transparent;
+  color: inherit;
+  border-radius: 999px;
+  padding: 0.12rem 0.5rem;
+  font-size: 0.6rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.saps-tag-menu__action:hover {
+  border-color: #3b9cba;
+  color: #2f7d95;
 }
 .saps-tag-menu__section {
   display: flex;
@@ -113,15 +111,15 @@ title: Performance profile
   gap: 0.15rem;
 }
 .saps-tag-menu__section + .saps-tag-menu__section {
-  margin-top: 0.25rem;
+  margin-top: 0.3rem;
 }
 .saps-tag-menu__section-label {
-  font-size: 0.52rem;
+  font-size: 0.54rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--theme-foreground-muted, #5f6b73);
   font-weight: 700;
-  padding: 0.04rem 0;
+  padding: 0.05rem 0;
 }
 .saps-tag-menu__panel label {
   display: flex;
@@ -130,33 +128,67 @@ title: Performance profile
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  font-size: 0.58rem;
+  font-size: 0.62rem;
   font-weight: 500;
   white-space: normal;
   overflow-wrap: anywhere;
   word-break: break-word;
-  line-height: 1.2;
+  line-height: 1.25;
+  cursor: pointer;
 }
 .saps-tag-menu__panel input[type="checkbox"] {
-  margin: 0 0.35rem 0 0;
+  margin: 0.1rem 0.3rem 0 0;
   accent-color: #3b9cba;
 }
 @media (max-width: 42rem) {
-  .saps-tag-menu { min-width: 100%; }
-  .saps-tag-menu__panel { width: min(18rem, calc(100vw - 4rem)); }
+  .saps-tag-menu {
+    width: auto;
+    max-width: none;
+    flex: 1 1 9.5rem;
+  }
+  .saps-tag-menu__panel {
+    width: min(16rem, calc(100vw - 3rem));
+    max-width: none;
+  }
 }
 /* Right-aligns the color legend above the chart (see the `className:
    "saps-plot"` option passed to Plot.plot below). */
 .saps-plot-figure {
   justify-content: right;
-  margin: 0.1rem 0.5rem;
+  margin: 0.1rem 0;
+}
+.saps-section {
+  margin: 1.4rem 0 2.1rem;
+  padding-top: 0.25rem;
+}
+.saps-section + .saps-section {
+  border-top: 1px solid var(--theme-foreground-faintest, #e2e2ea);
+  padding-top: 1.25rem;
+}
+.saps-section-heading {
+  margin: 0 0 0.6rem;
+  font-size: 1.2rem;
+  font-weight: 700;
 }
 .saps-controls-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.5rem 1rem;
   margin: 0.2rem 0 0.85rem;
+}
+.saps-control-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.saps-control-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--theme-foreground-muted, #5f6b73);
 }
 .saps-pill-group {
   display: inline-flex;
@@ -192,64 +224,59 @@ title: Performance profile
 }
 .saps-radar-wrap {
   position: relative;
-  margin: 0.5rem 0 1.25rem;
+  margin: 0.4rem 0 1rem;
 }
-.saps-radar-scroll {
-  overflow-x: auto;
-  padding-bottom: 0.5rem;
-}
-.saps-radar-grid {
+.saps-radar-cards {
   display: grid;
-  column-gap: 1.25rem;
-  row-gap: 0.15rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.65rem 0.5rem;
   align-items: center;
 }
-.saps-radar-legend-cell {
+.saps-radar-ref-card {
+  grid-column: 1 / span 2;
+  grid-row: 1 / span 2;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
+  padding: 0.25rem 0.35rem;
 }
 .saps-radar-panel-title {
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 700;
   text-align: center;
   margin-bottom: 0.15rem;
+  color: #2a2a35;
 }
 .saps-radar-legend-svg {
   width: 100%;
-  max-width: 21rem;
+  max-width: 28rem;
   height: auto;
   overflow: visible;
   display: block;
 }
-.saps-radar-wrap--single .saps-radar-legend-svg {
-  max-width: 25rem;
-}
-.saps-radar-pair-header {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  text-align: center;
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: #444;
-  padding: 0.2rem 0 0.35rem;
-}
-.saps-radar-section-header {
-  font-size: 0.82rem;
-  font-weight: 700;
-  padding: 0.55rem 0 0.25rem;
-  border-bottom: 1px solid #bbb;
-  margin-bottom: 0.2rem;
-}
-.saps-radar-fw-label {
+.saps-radar-fw-card {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-  gap: 0.4rem;
+  justify-content: center;
+  padding: 0.15rem 0.1rem;
+}
+.saps-radar-cell-svg {
+  width: 100%;
+  max-width: 11.2rem;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+.saps-radar-fw-caption {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin-top: 0.25rem;
   font-size: 0.8rem;
   font-weight: 600;
-  padding-right: 0.35rem;
   white-space: nowrap;
 }
 .saps-radar-swatch {
@@ -258,17 +285,28 @@ title: Performance profile
   border-radius: 50%;
   flex: 0 0 auto;
 }
-.saps-radar-pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  justify-items: center;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.1rem 0;
+.saps-radar-gpu-badge {
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 0.05rem 0.32rem;
+  border-radius: 999px;
+  background: #ececf4;
+  color: #4a4a62;
 }
-.saps-radar-cell-svg {
-  display: block;
-  overflow: visible;
+@media (max-width: 60rem) {
+  .saps-radar-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 42rem) {
+  .saps-radar-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .saps-radar-ref-card {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
 }
 .saps-radar-tooltip {
   position: absolute;
@@ -312,7 +350,7 @@ title: Performance profile
   display: inline-block;
 }
 .saps-tags-details {
-  margin: 0 0 0.85rem;
+  margin: 0 0 0.9rem;
   padding: 0.1rem 0.7rem;
   border: 1px solid var(--theme-foreground-faintest, #d9d9e3);
   border-radius: 0.4rem;
@@ -340,63 +378,18 @@ const profile = buildProfile(results, benchmarks, run.frameworks);
 ```
 
 ```js
-import {frameworkColors, orderFrameworks} from "./components/palette.js";
+import {GPU_FRAMEWORKS, frameworkColors, orderFrameworks} from "./components/palette.js";
 import {computeRadarPanels, renderRadarGrid} from "./components/radar.js";
 import {renderOutcomeLegend, summarizeOutcomes} from "./components/outcomes.js";
 const outcomes = await FileAttachment("./data/outcomes.csv").csv();
 const orderedFrameworks = orderFrameworks(Object.keys(profile.series));
 const fwColorMap = frameworkColors(orderedFrameworks);
-const radarPanels = computeRadarPanels(results, benchmarks, orderedFrameworks, {
+const availableRadarPanels = computeRadarPanels(results, benchmarks, orderedFrameworks, {
   failureTime: run.timeout ?? 180
 });
 ```
 
 Results from ${html`<a href=${run.resultsUrl} target="_blank" rel="noopener">${run.run}</a>`}. Each benchmark has equal weight, divided among its selected datasets.
-
-```js
-const TABS = [
-  ["performance", "Performance profile"],
-  ["radar", "Radar profiles"],
-  ["outcomes", "Outcomes analysis"]
-];
-const validTabIds = new Set(TABS.map(([id]) => id));
-const initialHash = typeof location !== "undefined" ? location.hash.replace(/^#/, "") : "";
-let currentTab = validTabIds.has(initialHash) ? initialHash : "performance";
-
-const tabBar = document.createElement("div");
-tabBar.className = "saps-tabs";
-tabBar.setAttribute("role", "tablist");
-
-const tabButtons = TABS.map(([id, label]) => {
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "saps-tab";
-  btn.setAttribute("role", "tab");
-  btn.setAttribute("aria-selected", String(id === currentTab));
-  btn.textContent = label;
-  btn.dataset.tab = id;
-  btn.addEventListener("click", () => {
-    currentTab = id;
-    for (const b of tabButtons) b.setAttribute("aria-selected", String(b.dataset.tab === currentTab));
-    if (typeof history !== "undefined") history.replaceState(null, "", `#${currentTab}`);
-    tabBar.dispatchEvent(new Event("input", {bubbles: true}));
-  });
-  tabBar.append(btn);
-  return btn;
-});
-
-Object.defineProperty(tabBar, "value", {
-  get: () => currentTab,
-  set: (v) => {
-    if (!validTabIds.has(v)) return;
-    currentTab = v;
-    for (const b of tabButtons) b.setAttribute("aria-selected", String(b.dataset.tab === currentTab));
-  }
-});
-
-display(tabBar);
-const activeTab = Generators.input(tabBar);
-```
 
 ```js
 import {tagMenu} from "./components/tagMenu.js";
@@ -428,19 +421,42 @@ const allTags = [...new Set(profile.problems.flatMap((p) => p.tags))]
   .filter((tag) => !hiddenTags.has(tag))
   .sort();
 
-const keepMenu = tagMenu(allTags, {label: "Include tags", groupOf, groupOrder: ["workload", "suites", "concepts"]});
-const dropMenu = tagMenu(allTags, {label: "Exclude tags", groupOf, groupOrder: ["workload", "suites", "concepts"]});
+const keepMenu = tagMenu(allTags, {
+  label: "Include tags",
+  groupOf,
+  groupOrder: ["workload", "suites", "concepts"],
+  showActions: true
+});
+const dropMenu = tagMenu(allTags, {
+  label: "Exclude tags",
+  groupOf,
+  groupOrder: ["workload", "suites", "concepts"],
+  showActions: true
+});
+const frameworkMenu = tagMenu(orderedFrameworks, {
+  label: "Frameworks",
+  value: orderedFrameworks,
+  groupOf: (fw) => (GPU_FRAMEWORKS.has(fw) ? "GPU" : "CPU"),
+  groupOrder: ["CPU", "GPU"],
+  showActions: true,
+  formatSummary: (count, totalCount) =>
+    count === totalCount ? "Frameworks (All)" : `Frameworks (${count}/${totalCount})`
+});
 
 const countEl = document.createElement("span");
 countEl.className = "saps-tag-count";
 
+const filterBar = document.createElement("div");
+filterBar.className = "saps-filter-bar";
 const row = document.createElement("div");
 row.className = "saps-tag-menu-row";
-row.append(keepMenu, dropMenu, countEl);
-display(row);
+row.append(keepMenu, dropMenu, frameworkMenu, countEl);
+filterBar.append(row);
+display(filterBar);
 
 const keep = Generators.input(keepMenu);
 const drop = Generators.input(dropMenu);
+const selectedFrameworks = Generators.input(frameworkMenu);
 ```
 
 ```js
@@ -450,26 +466,56 @@ const ok = profile.problems.map((p) =>
   (keepSet.size === 0 || p.tags.some((t) => keepSet.has(t))) &&
   !p.tags.some((t) => dropSet.has(t))
 );
-countEl.textContent = `${ok.filter(Boolean).length} problems`;
+countEl.textContent = `${ok.filter(Boolean).length.toLocaleString()} problems`;
 
 const nKept = new Map();
 profile.problems.forEach((p, i) => {
   if (ok[i]) nKept.set(p.benchmark, (nKept.get(p.benchmark) ?? 0) + 1);
 });
 const total = nKept.size;
+const xMax = Math.min(profile.xMax, 100);
+
+const solvable = Array.isArray(profile.solvable)
+  ? profile.solvable
+  : (() => {
+      const solved = new Set();
+      for (const points of Object.values(profile.series)) {
+        for (const [i] of points) solved.add(i);
+      }
+      return profile.problems.map((_, i) => solved.has(i));
+    })();
+
+let completablePct = 0;
+if (total > 0) {
+  profile.problems.forEach((p, i) => {
+    if (ok[i] && solvable[i]) {
+      completablePct += (100 / nKept.get(p.benchmark)) / total;
+    }
+  });
+}
 
 const curves = total === 0 ? [] : Object.entries(profile.series).flatMap(([framework, points]) => {
   let cum = 0;
   const pts = points
-    .filter(([i]) => ok[i])
+    .filter(([i, ratio]) => ok[i] && ratio <= xMax)
     .map(([i, ratio]) => ({
       framework,
       ratio,
       pct: (100 * (cum += 1 / nKept.get(profile.problems[i].benchmark))) / total
     }));
   pts.unshift({framework, ratio: 1, pct: 0});
-  pts.push({framework, ratio: profile.xMax, pct: pts.at(-1)?.pct ?? 0});
+  pts.push({framework, ratio: xMax, pct: pts.at(-1)?.pct ?? 0});
   return pts;
+});
+```
+
+```js
+const selectedSet = new Set(selectedFrameworks);
+const visibleFrameworks = orderedFrameworks.filter((fw) => selectedSet.has(fw));
+const visibleCurves = curves.filter((pt) => selectedSet.has(pt.framework));
+const radarPanels = computeRadarPanels(results, benchmarks, orderedFrameworks, {
+  failureTime: run.timeout ?? 180,
+  okMask: ok
 });
 ```
 
@@ -504,15 +550,6 @@ function pillGroup(options, initialValue) {
 }
 ```
 
-```js
-// Toggle which tab panel (and whether the tag filter row) is visible.
-row.hidden = activeTab === "radar";
-for (const [id] of TABS) {
-  const panel = document.getElementById(`saps-panel-${id}`);
-  if (panel) panel.hidden = activeTab !== id;
-}
-```
-
 <details class="saps-tags-details">
 <summary>Workload tags</summary>
 <div class="saps-tags-details__body">
@@ -539,61 +576,149 @@ Each benchmark/dataset is tagged with workload descriptors, discovered programma
 </div>
 </details>
 
-<div id="saps-panel-performance" class="saps-panel" role="tabpanel">
+<section id="saps-section-performance" class="saps-section">
+<h2 class="saps-section-heading">Performance profile</h2>
 
 ```js
-total === 0 ? html`<p role="status">No problems match these tags.</p>` : Plot.plot({
-  className: "saps-plot",
-  width,
-  x: {type: "log", domain: [1, profile.xMax], label: "Ratio (runtime / best runtime)"},
-  y: {domain: [0, 100], grid: true, label: "% of suite completed"},
-  color: {
-    legend: true,
-    domain: orderedFrameworks,
-    range: orderedFrameworks.map((fw) => fwColorMap[fw])
-  },
-  marks: [
-    Plot.line(curves, {
-      x: "ratio",
-      y: "pct",
-      stroke: "framework",
-      curve: "step-after",
-      strokeWidth: 3,
-      tip: true
-    })
-  ]
-})
+const xTicks = [1, 2, 4, 10, 20, 40, 100].filter((t) => t <= xMax);
+if (xTicks.at(-1) < xMax) xTicks.push(xMax);
+const yTicks = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+
+display(
+  total === 0
+    ? html`<p role="status">No problems match these tags.</p>`
+    : visibleFrameworks.length === 0
+      ? html`<p role="status">No frameworks selected.</p>`
+      : Plot.plot({
+          className: "saps-plot",
+          width,
+          height: 540,
+          marginLeft: 56,
+          marginRight: 20,
+          marginBottom: 42,
+          x: {
+            type: "log",
+            domain: [1, xMax],
+            ticks: xTicks,
+            tickFormat: (d) => `${d}×`,
+            label: "Ratio (runtime / best runtime)"
+          },
+          y: {
+            domain: [0, 100],
+            ticks: yTicks,
+            tickFormat: (d) => `${d}%`,
+            grid: true,
+            label: "% of suite completed"
+          },
+          color: {
+            legend: true,
+            domain: visibleFrameworks,
+            range: visibleFrameworks.map((fw) => fwColorMap[fw])
+          },
+          marks: [
+            Plot.ruleY([completablePct], {
+              stroke: "#444",
+              strokeDasharray: "6,4",
+              strokeWidth: 1.5
+            }),
+            Plot.text(
+              [
+                {
+                  ratio: xMax,
+                  pct: completablePct,
+                  label: `Completable by any framework (${completablePct.toFixed(1)}%)`
+                }
+              ],
+              {
+                x: "ratio",
+                y: "pct",
+                text: "label",
+                textAnchor: "end",
+                dx: -4,
+                dy: completablePct > 93 ? 13 : -8,
+                fill: "#333",
+                fontSize: 11.5,
+                fontWeight: 600
+              }
+            ),
+            Plot.line(visibleCurves, {
+              x: "ratio",
+              y: "pct",
+              stroke: "framework",
+              curve: "step-after",
+              strokeWidth: 2.8,
+              tip: {
+                format: {
+                  x: (d) => `${Number(d).toFixed(2)}×`,
+                  y: (d) => `${Number(d).toFixed(1)}%`
+                }
+              }
+            })
+          ]
+        })
+);
 ```
 
-At 1×, a framework matches the fastest runtime for a problem. At 2×, it takes at most twice as long. Failed measurements remain in the suite but do not contribute successes. Include tags match any selection; exclude tags take precedence.
+At 1×, a framework matches the fastest runtime for a problem. At 2×, it takes at most twice as long. The dashed line marks the share of the suite completable by at least one framework. Failed measurements remain in the suite but do not contribute successes. Include tags match any selection; exclude tags take precedence.
 
-</div>
+</section>
 
-<div id="saps-panel-radar" class="saps-panel" role="tabpanel" hidden>
+<section id="saps-section-radar" class="saps-section">
+<h2 class="saps-section-heading">Radar profiles</h2>
 
 ```js
-const radarControl = pillGroup(
-  [["all", "All panels"], ...radarPanels.map((p) => [p.id, p.title])],
-  "all"
+const defaultRadarPanel = availableRadarPanels.some((p) => p.id === "character")
+  ? "character"
+  : (availableRadarPanels[0]?.id ?? "character");
+const radarGroupControl = pillGroup(
+  availableRadarPanels.map((p) => [p.id, p.title]),
+  defaultRadarPanel
 );
+const radarMetricControl = pillGroup(
+  [
+    ["penalized_speed", "Penalized speed"],
+    ["completion", "Completion"]
+  ],
+  "penalized_speed"
+);
+
+const groupWrap = document.createElement("div");
+groupWrap.className = "saps-control-group";
+const groupLabel = document.createElement("span");
+groupLabel.className = "saps-control-label";
+groupLabel.textContent = "Grouping";
+groupWrap.append(groupLabel, radarGroupControl);
+
+const metricWrap = document.createElement("div");
+metricWrap.className = "saps-control-group";
+const metricLabel = document.createElement("span");
+metricLabel.className = "saps-control-label";
+metricLabel.textContent = "Metric";
+metricWrap.append(metricLabel, radarMetricControl);
+
 const radarControlsRow = document.createElement("div");
 radarControlsRow.className = "saps-controls-row";
-radarControlsRow.append(radarControl);
+radarControlsRow.append(groupWrap, metricWrap);
 display(radarControlsRow);
-const selectedRadarPanel = Generators.input(radarControl);
+
+const selectedRadarPanel = Generators.input(radarGroupControl);
+const selectedRadarMetric = Generators.input(radarMetricControl);
 ```
 
 ```js
-radarPanels.length === 0
-  ? html`<p role="status">No radar groups available for this run.</p>`
-  : renderRadarGrid(radarPanels, {selectedPanel: selectedRadarPanel})
+renderRadarGrid(radarPanels, {
+  selectedPanel: selectedRadarPanel,
+  metric: selectedRadarMetric,
+  visibleFrameworks
+})
 ```
 
 Analysis by framework evaluated across application groups, computational character, and trace-derived features. Penalized speed is the geometric mean slowdown relative to the fastest framework over every problem at least one framework solved, charging failures the ${run.timeout ?? 180} s measurement timeout and capping slowdowns at 1000×. Completion is the share of problems solved relative to the framework that solved the most in that group. Larger shapes are better.
 
-</div>
+</section>
 
-<div id="saps-panel-outcomes" class="saps-panel" role="tabpanel" hidden>
+<section id="saps-section-outcomes" class="saps-section">
+<h2 class="saps-section-heading">Outcomes analysis</h2>
 
 ```js
 const outcomeModeControl = pillGroup(
@@ -611,7 +736,7 @@ const outcomeMode = Generators.input(outcomeModeControl);
 
 ```js
 const includeSuccess = outcomeMode === "all";
-const outcomeSummary = summarizeOutcomes(outcomes, orderedFrameworks, ok, {includeSuccess});
+const outcomeSummary = summarizeOutcomes(outcomes, visibleFrameworks, ok, {includeSuccess});
 const keptCount = ok.filter(Boolean).length;
 outcomeScopeNote.textContent =
   keptCount === profile.problems.length
@@ -619,7 +744,12 @@ outcomeScopeNote.textContent =
     : `Filtered to ${keptCount.toLocaleString()} of ${profile.problems.length.toLocaleString()} problems`;
 
 const outcomeEl = document.createElement("div");
-if (outcomeSummary.totalMeasurements === 0) {
+if (visibleFrameworks.length === 0) {
+  const msg = document.createElement("p");
+  msg.setAttribute("role", "status");
+  msg.textContent = "No frameworks selected.";
+  outcomeEl.append(msg);
+} else if (outcomeSummary.totalMeasurements === 0) {
   const msg = document.createElement("p");
   msg.setAttribute("role", "status");
   msg.textContent = "No measurements match these tags.";
@@ -674,4 +804,4 @@ display(outcomeEl);
 
 Each failed run is assigned one category determined from its status and diagnostic log. Runs that go beyond the ${run.timeout ?? 180} s budget count as timeout. Other failures match the error class if possible (oom, not implemented, type error, attribute error, value error, runtime error, assertion, import error).
 
-</div>
+</section>

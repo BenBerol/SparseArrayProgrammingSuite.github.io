@@ -7,7 +7,14 @@ classes: wide
 ---
 
 <style>
-  #observablehq-main { min-height: 0; }
+  #observablehq-center {
+    margin: 0;
+    padding: 0 !important;
+  }
+  #observablehq-main {
+    min-height: 0;
+    margin: 0;
+  }
   .saps-observable {
     font: inherit;
     color: inherit;

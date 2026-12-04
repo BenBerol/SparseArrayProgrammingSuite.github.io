@@ -1,11 +1,19 @@
 // Per-framework radar plots mirroring results/radar_profile.py from the SAPS paper.
-import {deviceClasses, frameworkColors, orderFrameworks} from "./palette.js";
+import {GPU_FRAMEWORKS, deviceClasses, frameworkColors, orderFrameworks} from "./palette.js";
 
 export const MAX_SLOWDOWN = 1000;
-const DECADES = Math.log10(MAX_SLOWDOWN);
 const RINGS = [1, 2 / 3, 1 / 3, 0]; // 1x/100%, 10x/67%, 100x/33%, 1000x/0%
 const POLAR_MIN = -0.2;
 const POLAR_MAX = 1.0;
+
+export const CHARACTER_GROUPS = [
+  ["suite-iterative-fixed", "Iterative,\nFixed Sparsity"],
+  ["suite-iterative-dynamic", "Iterative,\nDynamic\nSparsity"],
+  ["suite-semiring-fixpoints", "Semiring\nFixpoints"],
+  ["suite-boolean-tensor-networks", "Boolean Tensor\nNetworks"],
+  ["suite-numeric-tensor-networks", "Numeric\nTensor\nNetworks"],
+  ["suite-feed-forward", "Feed-Forward\nPipelines"]
+];
 
 export const APPLICATION_GROUPS = [
   ["suite-graphs", "Iterative Graph\nAlgorithms"],
@@ -17,15 +25,6 @@ export const APPLICATION_GROUPS = [
   ["suite-machine-learning", "Machine\nLearning"],
   ["suite-quantum", "Quantum"],
   ["suite-microkernel", "Microkernels"]
-];
-
-export const CHARACTER_GROUPS = [
-  ["suite-iterative-fixed", "Iterative,\nFixed Sparsity"],
-  ["suite-iterative-dynamic", "Iterative,\nDynamic\nSparsity"],
-  ["suite-semiring-fixpoints", "Semiring\nFixpoints"],
-  ["suite-boolean-tensor-networks", "Boolean Tensor\nNetworks"],
-  ["suite-numeric-tensor-networks", "Numeric\nTensor\nNetworks"],
-  ["suite-feed-forward", "Feed-Forward\nPipelines"]
 ];
 
 export const FEATURE_GROUPS = [
@@ -44,9 +43,9 @@ export const FEATURE_GROUPS = [
 ];
 
 export const PANEL_SPECS = [
-  {id: "application", title: "By application", groups: APPLICATION_GROUPS, multi: false},
-  {id: "character", title: "By computational character", groups: CHARACTER_GROUPS, multi: false},
-  {id: "feature", title: "By trace feature", groups: FEATURE_GROUPS, multi: true}
+  {id: "character", title: "Computational character", groups: CHARACTER_GROUPS, multi: false},
+  {id: "application", title: "Application", groups: APPLICATION_GROUPS, multi: false},
+  {id: "feature", title: "Trace feature", groups: FEATURE_GROUPS, multi: true}
 ];
 
 function keyOf(row) {
@@ -63,13 +62,14 @@ function problemGroups(tagSet, groups, multi) {
 
 /**
  * Compute per-framework penalized speed and relative completion scores for each
- * radar panel (application, computational character, trace feature).
+ * radar panel (computational character, application, trace feature), optionally
+ * restricted to the problems selected by `okMask`.
  */
 export function computeRadarPanels(
   results,
   benchmarks,
   frameworkNames,
-  {failureTime = 180, maxSlowdown = MAX_SLOWDOWN} = {}
+  {failureTime = 180, maxSlowdown = MAX_SLOWDOWN, okMask = null} = {}
 ) {
   const frameworks = orderFrameworks(frameworkNames ?? results.map((row) => row.framework));
   const problems = benchmarks.map((row) => ({
@@ -113,6 +113,7 @@ export function computeRadarPanels(
     };
 
     problems.forEach((problem, i) => {
+      if (okMask && !okMask[i]) return;
       const labels = problemGroups(problem.tags, spec.groups, spec.multi);
       if (labels.length === 0) return;
       const times = timesByProblem[i];
@@ -229,7 +230,7 @@ function formatPct(x) {
   return `${(100 * x).toFixed(1)}%`;
 }
 
-function createLegendRadar(panel, {size, padX, padTop, padBottom}) {
+function createLegendRadar(panel, metric, {size, padX, padTop, padBottom}) {
   const width = size + padX * 2;
   const height = size + padTop + padBottom;
   const cx = width / 2;
@@ -239,7 +240,7 @@ function createLegendRadar(panel, {size, padX, padTop, padBottom}) {
     viewBox: `0 0 ${width} ${height}`,
     class: "saps-radar-legend-svg",
     role: "img",
-    "aria-label": `${panel.title} radar legend`
+    "aria-label": `${panel.title} radar reference (${metric === "penalized_speed" ? "penalized speed" : "completion"})`
   });
 
   const angles = axisAngles(panel.axes.length);
@@ -247,10 +248,10 @@ function createLegendRadar(panel, {size, padX, padTop, padBottom}) {
   // Spokes
   for (const angle of angles) {
     const [x2, y2] = polarToXY(cx, cy, R, angle);
-    svg.append(svgEl("line", {x1: cx, y1: cy, x2, y2, stroke: "#c9c9d4", "stroke-width": 0.75}));
+    svg.append(svgEl("line", {x1: cx, y1: cy, x2, y2, stroke: "#c5c5d2", "stroke-width": 0.9}));
   }
 
-  // Concentric rings
+  // Concentric rings + labels for the selected metric only
   RINGS.forEach((ring, k) => {
     const r = radialScale(ring, R);
     svg.append(
@@ -259,65 +260,52 @@ function createLegendRadar(panel, {size, padX, padTop, padBottom}) {
         cy,
         r,
         fill: "none",
-        stroke: k === 0 ? "#777" : "#c9c9d4",
-        "stroke-width": k === 0 ? 1 : 0.75
+        stroke: k === 0 ? "#666" : "#c5c5d2",
+        "stroke-width": k === 0 ? 1.15 : 0.85
       })
     );
+    const labelText = metric === "penalized_speed" ? `${10 ** k}×` : `${Math.round(ring * 100)}%`;
     const y = cy - r - 2;
-    const slowdownLabel = `${10 ** k}×`;
-    const pctLabel = `${Math.round(ring * 100)}%`;
     svg.append(
       svgEl(
         "text",
         {
-          x: cx - 3,
-          y,
-          "text-anchor": "end",
-          "font-size": 9,
-          fill: "#555"
-        },
-        slowdownLabel
-      )
-    );
-    svg.append(
-      svgEl(
-        "text",
-        {
-          x: cx + 3,
+          x: cx + 4,
           y,
           "text-anchor": "start",
-          "font-size": 9,
-          fill: "#555"
+          "font-size": 10,
+          "font-weight": k === 0 ? 600 : 500,
+          fill: "#444",
+          stroke: "#ffffff",
+          "stroke-width": 3,
+          "paint-order": "stroke"
         },
-        pctLabel
+        labelText
       )
     );
   });
 
   // Axis labels with multi-line support and radial anchor placement
-  const labelRadius = R + 8;
-  const fontSize = panel.axes.length <= 8 ? 10 : 9;
-  const lineHeight = fontSize * 1.15;
+  const labelRadius = R + 10;
+  const fontSize = panel.axes.length <= 8 ? 11.5 : 10;
+  const lineHeight = fontSize * 1.18;
 
   panel.axes.forEach((axis, i) => {
     const angle = angles[i];
     const sinA = Math.sin(angle);
     const cosA = Math.cos(angle);
-    // Give the 12-o'clock spoke extra vertical clearance above the outer 1× / 100% ring labels.
-    const rLabel = i === 0 ? labelRadius + 13 : labelRadius;
+    // Give the 12-o'clock spoke extra vertical clearance above the outer ring label.
+    const rLabel = i === 0 ? labelRadius + 14 : labelRadius;
     const [lx, ly] = polarToXY(cx, cy, rLabel, angle);
     const anchor = sinA > 0.12 ? "start" : sinA < -0.12 ? "end" : "middle";
     const lines = [...axis.label.split("\n"), `(n=${axis.n})`];
     const blockHeight = (lines.length - 1) * lineHeight;
     let startY = ly;
     if (cosA > 0.12) {
-      // Top half: align bottom of text block above point
       startY = ly - blockHeight;
     } else if (cosA < -0.12) {
-      // Bottom half: align top of text block below point
       startY = ly + fontSize * 0.85;
     } else {
-      // Sides: vertically center
       startY = ly - blockHeight / 2 + fontSize * 0.3;
     }
     const text = svgEl("text", {
@@ -346,7 +334,7 @@ function createLegendRadar(panel, {size, padX, padTop, padBottom}) {
 }
 
 function createSmallRadar(panel, framework, metric, color, {size, onHover, onLeave}) {
-  const pad = 4;
+  const pad = 6;
   const total = size + pad * 2;
   const cx = total / 2;
   const cy = total / 2;
@@ -354,8 +342,6 @@ function createSmallRadar(panel, framework, metric, color, {size, onHover, onLea
   const angles = axisAngles(panel.axes.length);
   const svg = svgEl("svg", {
     viewBox: `0 0 ${total} ${total}`,
-    width: total,
-    height: total,
     class: "saps-radar-cell-svg",
     role: "img",
     "aria-label": `${framework} ${metric === "penalized_speed" ? "penalized speed" : "completion"} (${panel.title})`
@@ -364,7 +350,7 @@ function createSmallRadar(panel, framework, metric, color, {size, onHover, onLea
   // Spokes
   for (const angle of angles) {
     const [x2, y2] = polarToXY(cx, cy, R, angle);
-    svg.append(svgEl("line", {x1: cx, y1: cy, x2, y2, stroke: "#d4d4de", "stroke-width": 0.65}));
+    svg.append(svgEl("line", {x1: cx, y1: cy, x2, y2, stroke: "#d0d0dc", "stroke-width": 0.8}));
   }
 
   // Rings
@@ -375,8 +361,8 @@ function createSmallRadar(panel, framework, metric, color, {size, onHover, onLea
         cy,
         r: radialScale(ring, R),
         fill: "none",
-        stroke: k === 0 ? "#888" : "#d4d4de",
-        "stroke-width": k === 0 ? 0.85 : 0.65
+        stroke: k === 0 ? "#808090" : "#d0d0dc",
+        "stroke-width": k === 0 ? 1.05 : 0.8
       })
     );
   });
@@ -399,7 +385,7 @@ function createSmallRadar(panel, framework, metric, color, {size, onHover, onLea
       fill: color,
       "fill-opacity": 0.3,
       stroke: color,
-      "stroke-width": 1.4,
+      "stroke-width": 1.8,
       "stroke-linejoin": "round"
     })
   );
@@ -408,10 +394,10 @@ function createSmallRadar(panel, framework, metric, color, {size, onHover, onLea
   const dot = svgEl("circle", {
     cx: 0,
     cy: 0,
-    r: 3,
+    r: 3.8,
     fill: color,
     stroke: "#fff",
-    "stroke-width": 1.2,
+    "stroke-width": 1.4,
     visibility: "hidden"
   });
 
@@ -446,19 +432,40 @@ function createSmallRadar(panel, framework, metric, color, {size, onHover, onLea
 }
 
 /**
- * Render the combined multi-panel radar figure (matching radar/combined.pdf)
- * with interactive hover tooltips and optional single-panel zoom.
+ * Render a single-grouping, single-metric radar grid laid out horizontally:
+ * the large reference wheel occupies the top-left (spanning 2 cols × 2 rows on
+ * desktop) while individual framework radars flow horizontally beside and below
+ * it with labels underneath each radar.
  */
-export function renderRadarGrid(panels, {selectedPanel = "all"} = {}) {
-  const visiblePanels =
-    selectedPanel === "all" ? panels : panels.filter((panel) => panel.id === selectedPanel);
-  const single = visiblePanels.length === 1;
-  const frameworks = visiblePanels[0]?.frameworks ?? [];
-  const colors = frameworkColors(frameworks);
-  const sections = deviceClasses(frameworks);
-
+export function renderRadarGrid(
+  panels,
+  {selectedPanel = "character", metric = "penalized_speed", visibleFrameworks = null} = {}
+) {
+  const panel = panels.find((p) => p.id === selectedPanel);
   const root = document.createElement("div");
-  root.className = `saps-radar-wrap${single ? " saps-radar-wrap--single" : ""}`;
+  root.className = "saps-radar-wrap";
+
+  if (!panel) {
+    const msg = document.createElement("p");
+    msg.setAttribute("role", "status");
+    msg.textContent = "Fewer than 3 non-empty groups match the current tags for this radar grouping.";
+    root.append(msg);
+    return root;
+  }
+
+  const allowed = visibleFrameworks ? new Set(visibleFrameworks) : null;
+  const activeFrameworks = panel.frameworks.filter((fw) => !allowed || allowed.has(fw));
+  if (activeFrameworks.length === 0) {
+    const msg = document.createElement("p");
+    msg.setAttribute("role", "status");
+    msg.textContent = "No frameworks selected.";
+    root.append(msg);
+    return root;
+  }
+
+  // Keep CPU frameworks first, GPU frameworks last (with consistent colors from full suite).
+  const colors = frameworkColors(panel.frameworks);
+  const orderedDisplay = deviceClasses(activeFrameworks).flatMap((section) => section.frameworks);
 
   // Floating tooltip
   const tooltip = document.createElement("div");
@@ -466,7 +473,7 @@ export function renderRadarGrid(panels, {selectedPanel = "all"} = {}) {
   tooltip.hidden = true;
   root.append(tooltip);
 
-  const showTooltip = (event, {panel, framework, axis, stat}) => {
+  const showTooltip = (event, {framework, axis, stat}) => {
     const rect = root.getBoundingClientRect();
     tooltip.innerHTML = "";
     const title = document.createElement("div");
@@ -496,91 +503,53 @@ export function renderRadarGrid(panels, {selectedPanel = "all"} = {}) {
     tooltip.hidden = true;
   };
 
-  const scroller = document.createElement("div");
-  scroller.className = "saps-radar-scroll";
-
   const grid = document.createElement("div");
-  grid.className = "saps-radar-grid";
-  grid.style.setProperty("--panel-count", String(visiblePanels.length));
-  grid.style.gridTemplateColumns = `7.5rem repeat(${visiblePanels.length}, minmax(${single ? "22rem" : "18.5rem"}, 1fr))`;
+  grid.className = "saps-radar-cards";
 
-  // Row 1: Legends
-  const spacer = document.createElement("div");
-  grid.append(spacer);
-  const legendSize = single ? 148 : 112;
-  const legendPadX = single ? 105 : 88;
-  const legendPadTop = single ? 66 : 60;
-  const legendPadBottom = single ? 52 : 46;
-  for (const panel of visiblePanels) {
-    const cell = document.createElement("div");
-    cell.className = "saps-radar-legend-cell";
-    const heading = document.createElement("div");
-    heading.className = "saps-radar-panel-title";
-    heading.textContent = panel.title;
-    cell.append(
-      heading,
-      createLegendRadar(panel, {
-        size: legendSize,
-        padX: legendPadX,
-        padTop: legendPadTop,
-        padBottom: legendPadBottom
-      })
-    );
-    grid.append(cell);
-  }
+  // Top-left reference radar (spans 2 cols × 2 rows on desktop)
+  const refCard = document.createElement("div");
+  refCard.className = "saps-radar-ref-card";
+  const refTitle = document.createElement("div");
+  refTitle.className = "saps-radar-panel-title";
+  const metricLabel = metric === "penalized_speed" ? "Penalized speed" : "Completion";
+  refTitle.textContent = `${panel.title} · ${metricLabel}`;
+  const isDenseAxes = panel.axes.length > 8;
+  refCard.append(
+    refTitle,
+    createLegendRadar(panel, metric, {
+      size: isDenseAxes ? 164 : 186,
+      padX: isDenseAxes ? 116 : 112,
+      padTop: isDenseAxes ? 62 : 70,
+      padBottom: isDenseAxes ? 52 : 56
+    })
+  );
+  grid.append(refCard);
 
-  // Row 2: Metric column headers
-  grid.append(document.createElement("div"));
-  for (let p = 0; p < visiblePanels.length; p++) {
-    const pair = document.createElement("div");
-    pair.className = "saps-radar-pair-header";
-    const h1 = document.createElement("span");
-    h1.textContent = "Penalized speed";
-    const h2 = document.createElement("span");
-    h2.textContent = "Completion";
-    pair.append(h1, h2);
-    grid.append(pair);
-  }
-
-  // CPU / GPU sections + framework rows
-  const cellSize = single ? 112 : 82;
-  for (const section of sections) {
-    const sectionHeader = document.createElement("div");
-    sectionHeader.className = "saps-radar-section-header";
-    sectionHeader.style.gridColumn = `1 / span ${visiblePanels.length + 1}`;
-    sectionHeader.textContent = section.device;
-    grid.append(sectionHeader);
-
-    for (const fw of section.frameworks) {
-      const label = document.createElement("div");
-      label.className = "saps-radar-fw-label";
-      const swatch = document.createElement("span");
-      swatch.className = "saps-radar-swatch";
-      swatch.style.backgroundColor = colors[fw];
-      label.append(swatch, document.createTextNode(fw));
-      grid.append(label);
-
-      for (const panel of visiblePanels) {
-        const pair = document.createElement("div");
-        pair.className = "saps-radar-pair";
-        pair.append(
-          createSmallRadar(panel, fw, "penalized_speed", colors[fw], {
-            size: cellSize,
-            onHover: showTooltip,
-            onLeave: hideTooltip
-          }),
-          createSmallRadar(panel, fw, "completion", colors[fw], {
-            size: cellSize,
-            onHover: showTooltip,
-            onLeave: hideTooltip
-          })
-        );
-        grid.append(pair);
-      }
+  // Framework radar cards flowing horizontally
+  for (const fw of orderedDisplay) {
+    const card = document.createElement("div");
+    card.className = "saps-radar-fw-card";
+    const svg = createSmallRadar(panel, fw, metric, colors[fw], {
+      size: 164,
+      onHover: showTooltip,
+      onLeave: hideTooltip
+    });
+    const caption = document.createElement("div");
+    caption.className = "saps-radar-fw-caption";
+    const swatch = document.createElement("span");
+    swatch.className = "saps-radar-swatch";
+    swatch.style.backgroundColor = colors[fw];
+    caption.append(swatch, document.createTextNode(fw));
+    if (GPU_FRAMEWORKS.has(fw)) {
+      const badge = document.createElement("span");
+      badge.className = "saps-radar-gpu-badge";
+      badge.textContent = "GPU";
+      caption.append(badge);
     }
+    card.append(svg, caption);
+    grid.append(card);
   }
 
-  scroller.append(grid);
-  root.append(scroller);
+  root.append(grid);
   return root;
 }

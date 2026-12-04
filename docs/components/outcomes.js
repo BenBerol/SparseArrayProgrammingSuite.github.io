@@ -19,6 +19,7 @@ export function summarizeOutcomes(
   okMask = null,
   {includeSuccess = true} = {}
 ) {
+  const allowedFrameworks = Array.isArray(frameworkNames) ? new Set(frameworkNames) : null;
   const countsByFramework = new Map();
   const totalsByFramework = new Map();
   const observedOutcomes = new Set();
@@ -27,6 +28,7 @@ export function summarizeOutcomes(
     const problem = Number(row.problem);
     if (okMask && !okMask[problem]) continue;
     const fw = row.framework;
+    if (allowedFrameworks && !allowedFrameworks.has(fw)) continue;
     const cls = row.outcome;
     if (!countsByFramework.has(fw)) {
       countsByFramework.set(fw, new Map());
@@ -39,7 +41,7 @@ export function summarizeOutcomes(
   }
 
   const frameworks = orderFrameworks(
-    frameworkNames?.length ? frameworkNames : [...countsByFramework.keys()]
+    allowedFrameworks !== null ? frameworkNames : [...countsByFramework.keys()]
   );
 
   const present = [...observedOutcomes].filter(
