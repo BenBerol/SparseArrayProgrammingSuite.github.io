@@ -473,7 +473,7 @@ profile.problems.forEach((p, i) => {
   if (ok[i]) nKept.set(p.benchmark, (nKept.get(p.benchmark) ?? 0) + 1);
 });
 const total = nKept.size;
-const xMax = Math.min(profile.xMax, 100);
+const xMax = Math.min(profile.xMax, 10000);
 
 const solvable = Array.isArray(profile.solvable)
   ? profile.solvable
@@ -497,14 +497,16 @@ if (total > 0) {
 const curves = total === 0 ? [] : Object.entries(profile.series).flatMap(([framework, points]) => {
   let cum = 0;
   const pts = points
-    .filter(([i, ratio]) => ok[i] && ratio <= xMax)
+    .filter(([i]) => ok[i])
     .map(([i, ratio]) => ({
       framework,
       ratio,
+      x: Math.min(ratio, xMax),
       pct: (100 * (cum += 1 / nKept.get(profile.problems[i].benchmark))) / total
     }));
-  pts.unshift({framework, ratio: 1, pct: 0});
-  pts.push({framework, ratio: xMax, pct: pts.at(-1)?.pct ?? 0});
+  const last = pts.at(-1);
+  pts.unshift({framework, ratio: 1, x: 1, pct: 0});
+  pts.push({framework, ratio: last?.ratio ?? 1, x: xMax, pct: last?.pct ?? 0});
   return pts;
 });
 ```
@@ -580,7 +582,7 @@ Each benchmark/dataset is tagged with workload descriptors, discovered programma
 <h2 class="saps-section-heading">Performance profile</h2>
 
 ```js
-const xTicks = [1, 2, 4, 10, 20, 40, 100].filter((t) => t <= xMax);
+const xTicks = [1, 2, 4, 10, 20, 40, 100, 200, 400, 1000, 2000, 4000, 10000].filter((t) => t <= xMax);
 if (xTicks.at(-1) < xMax) xTicks.push(xMax);
 const yTicks = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 
@@ -594,14 +596,12 @@ display(
           width,
           height: 540,
           marginLeft: 56,
-          marginRight: 20,
+          marginRight: 28,
           marginBottom: 42,
           x: {
             type: "log",
             domain: [1, xMax],
-            ticks: xTicks,
-            tickFormat: (d) => `${d}×`,
-            label: "Ratio (runtime / best runtime)"
+            axis: null
           },
           y: {
             domain: [0, 100],
@@ -616,6 +616,10 @@ display(
             range: visibleFrameworks.map((fw) => fwColorMap[fw])
           },
           marks: [
+            Plot.axisX(xTicks, {
+              text: (d) => `${d.toLocaleString()}×`,
+              label: "Ratio (runtime / best runtime)"
+            }),
             Plot.ruleY([completablePct], {
               stroke: "#444",
               strokeDasharray: "6,4",
@@ -626,7 +630,7 @@ display(
                 {
                   ratio: xMax,
                   pct: completablePct,
-                  label: `Completable by any framework (${completablePct.toFixed(1)}%)`
+                  label: `Completed by any framework (${completablePct.toFixed(1)}%)`
                 }
               ],
               {
@@ -642,14 +646,16 @@ display(
               }
             ),
             Plot.line(visibleCurves, {
-              x: "ratio",
+              x: "x",
               y: "pct",
               stroke: "framework",
               curve: "step-after",
               strokeWidth: 2.8,
+              channels: {ratio: {value: "ratio", label: "Ratio"}},
               tip: {
                 format: {
-                  x: (d) => `${Number(d).toFixed(2)}×`,
+                  x: false,
+                  ratio: (d) => `${Number(d).toLocaleString(undefined, {maximumFractionDigits: Number(d) >= 100 ? 0 : 2})}×`,
                   y: (d) => `${Number(d).toFixed(1)}%`
                 }
               }
@@ -659,7 +665,7 @@ display(
 );
 ```
 
-At 1×, a framework matches the fastest runtime for a problem. At 2×, it takes at most twice as long. The dashed line marks the share of the suite completable by at least one framework. Failed measurements remain in the suite but do not contribute successes. Include tags match any selection; exclude tags take precedence.
+At 1×, a framework matches the fastest runtime for a problem. At 2×, it takes at most twice as long. The dashed line marks the share of the suite completed by at least one framework. Failed measurements remain in the suite but do not contribute successes. A success more than 10,000× slower than the best time still appears as a step at the right edge. Moving up that step, the ratio in the tooltip climbs through the datasets that were past 10,000×. Include tags match any selection; exclude tags take precedence.
 
 </section>
 
